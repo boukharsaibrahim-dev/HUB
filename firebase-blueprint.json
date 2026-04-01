@@ -1,0 +1,153 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information including role and contact details.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "nom": { "type": "string" },
+        "prenom": { "type": "string" },
+        "telephone": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "entreprise": { "type": "string" },
+        "typeEntreprise": { "type": "string" },
+        "photo": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "employee"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nom", "prenom", "email", "role", "createdAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Marketing agency clients.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "company": { "type": "string" },
+        "address": { "type": "string" },
+        "totalPayments": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "company", "createdAt"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Services offered by the agency.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "duration": { "type": "string" },
+        "image": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "price", "createdAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Projects managed for clients.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "clientId": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "description": { "type": "string" },
+        "budget": { "type": "number" },
+        "status": { "type": "string", "enum": ["En attente", "En cours", "Terminé"] },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "clientId", "serviceId", "status", "createdAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Tasks within a project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "projectId": { "type": "string" },
+        "name": { "type": "string" },
+        "assignedTo": { "type": "string" },
+        "status": { "type": "string", "enum": ["To Do", "In Progress", "Done"] },
+        "deadline": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "name", "status", "createdAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Client payments for projects.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clientId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "Carte bancaire", "Virement", "Mobile Payment"] },
+        "paymentDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "clientId", "projectId", "amount", "paymentMethod", "paymentDate", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Chatbot messages.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "message": { "type": "string" },
+        "response": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "message", "response", "timestamp"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "System notifications for users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "userId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "message", "userId", "date"]
+    },
+    "Portfolio": {
+      "title": "Portfolio",
+      "description": "Agency portfolio items.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "image": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "image", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": { "schema": "User", "description": "User profiles" },
+    "clients/{clientId}": { "schema": "Client", "description": "Agency clients" },
+    "services/{serviceId}": { "schema": "Service", "description": "Agency services" },
+    "projects/{projectId}": { "schema": "Project", "description": "Client projects" },
+    "tasks/{taskId}": { "schema": "Task", "description": "Project tasks" },
+    "payments/{paymentId}": { "schema": "Payment", "description": "Client payments" },
+    "messages/{messageId}": { "schema": "Message", "description": "Chatbot history" },
+    "notifications/{notificationId}": { "schema": "Notification", "description": "User notifications" },
+    "portfolio/{portfolioId}": { "schema": "Portfolio", "description": "Agency portfolio" }
+  }
+}

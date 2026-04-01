@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: users
+    // Document ID: userId
+    // Fields: id, nom, prenom, telephone, email, entreprise, typeEntreprise, photo, role, createdAt
+    //
+    // Collection: clients
+    // Document ID: clientId
+    // Fields: id, name, email, phone, company, address, totalPayments, createdAt
+    //
+    // Collection: services
+    // Document ID: serviceId
+    // Fields: id, name, description, price, duration, image, createdAt
+    //
+    // Collection: projects
+    // Document ID: projectId
+    // Fields: id, name, clientId, serviceId, description, budget, status, startDate, endDate, createdAt
+    //
+    // Collection: tasks
+    // Document ID: taskId
+    // Fields: id, projectId, name, assignedTo, status, deadline, createdAt
+    //
+    // Collection: payments
+    // Document ID: paymentId
+    // Fields: id, clientId, projectId, amount, paymentMethod, paymentDate, status, createdAt
+    //
+    // Collection: messages
+    // Document ID: messageId
+    // Fields: id, userId, message, response, timestamp
+    //
+    // Collection: notifications
+    // Document ID: notificationId
+    // Fields: id, title, message, userId, date
+    //
+    // Collection: portfolio
+    // Document ID: portfolioId
+    // Fields: id, title, description, image, category, createdAt
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        getUserData().role == 'admin' ||
+        (request.auth.token.email == "boukharsaibrahim@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isEmployee() {
+      return isAuthenticated() && getUserData().role == 'employee';
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'nom', 'prenom', 'email', 'role', 'createdAt']) &&
+             data.id is string && data.nom is string && data.prenom is string &&
+             data.email is string && data.role in ['admin', 'employee'];
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'company', 'createdAt']) &&
+             data.id is string && data.name is string && data.email is string;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['id', 'name', 'clientId', 'serviceId', 'status', 'createdAt']) &&
+             data.status in ['En attente', 'En cours', 'Terminé'];
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['id', 'projectId', 'name', 'status', 'createdAt']) &&
+             data.status in ['To Do', 'In Progress', 'Done'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /clients/{clientId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidClient(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /services/{serviceId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidProject(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated();
+      allow create, update: if (isAdmin() || isEmployee()) && isValidTask(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.userId || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.userId || isAdmin());
+      allow create: if isAdmin();
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    match /portfolio/{portfolioId} {
+      allow read: if true; // Publicly readable
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}
